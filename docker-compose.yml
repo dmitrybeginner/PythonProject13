@@ -1,0 +1,52 @@
+services:
+  nginx:
+    build: ./nginx
+    container_name: project_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - staticfiles:/app/staticfiles
+      - mediafiles:/app/media
+    depends_on:
+      - web
+
+  db:
+    image: postgres:14-alpine
+    container_name: project_db
+    volumes:
+      - pg_data:/var/lib/postgresql/data/
+    env_file:
+      - ./.env
+
+  redis:
+    image: "redis:alpine"
+    container_name: project_redis
+
+  web:
+    build: .
+    container_name: project_web
+    volumes:
+      - staticfiles:/app/staticfiles
+      - mediafiles:/app/media
+    expose:
+      - "8000"
+    env_file:
+      - ./.env
+    depends_on:
+      - redis
+      - db
+
+  celery:
+    build: .
+    container_name: project_celery
+    command: celery -A core worker -l info
+    env_file:
+      - ./.env
+    depends_on:
+      - redis
+      - web
+
+volumes:
+  pg_data:
+  staticfiles:
+  mediafiles:
